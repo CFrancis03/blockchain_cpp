@@ -1,67 +1,58 @@
 #include <iostream>
-#include <string>
 #include <vector>
-#include <sstream>
-#include <iomanip>
+#include <string>
 #include <ctime>
+#include <iomanip>
 
 class Block {
 public:
-    std::string previousHash;
-    std::string hash;
-    std::time_t timestamp;
     int index;
+    std::string prevHash;
+    std::string hash;
+    std::string data;
+    std::time_t timestamp;
 
-public:
-    Block(int idx, const std::string& prevHash) 
-        : index(idx), previousHash(prevHash) {
-        timestamp = std::time(nullptr);
-
-        std::stringstream ss;
-        ss << index << timestamp << previousHash << "my_data_" << index;
-        hash = "hash_" + std::to_string(std::hash<std::string>{}(ss.str()));
-    }
-
-    void print() const {
-        std::cout << "Block #" << index << "\n";
-        std::cout << "├─ Hash         : " << hash << "\n";
-        std::cout << "├─ Previous Hash: " << previousHash << "\n";
-
-        char timebuf[100];
-        std::tm* tm_info = std::localtime(&timestamp);
-        std::strftime(timebuf, sizeof(timebuf), "%Y-%m-%d %H:%M:%S", tm_info);
-        std::cout << "└─ Timestamp    : " << timebuf << "\n";
-        std::cout << "─────────────────────────────────\n";
-    }
-
-    std::string getHash() const { return hash; }
-};
-
-class Blockchain {
-    std::vector<Block> chain;
-
-public:
-    Blockchain() {
-        // Create Genesis Block
-        chain.emplace_back(0, "0");
-        chain[0].print();
-    }
-
-    void addBlocks(int count) {
-        for (int i = 1; i <= count; ++i) {
-            std::string prevHash = chain.back().getHash();
-            chain.emplace_back(i, prevHash);
-            chain.back().print();
-        }
+    Block(int idx, const std::string& prev, const std::string& d)
+        : index(idx), prevHash(prev), data(d), timestamp(std::time(nullptr)) 
+    {
+        std::string content = std::to_string(index) + prevHash + data + std::to_string(timestamp);
+        hash = std::to_string(std::hash<std::string>{}(content));
     }
 };
 
 int main() {
-    std::cout << "Creating a mini blockchain with 21 blocks...\n\n";
+    std::vector<Block> chain;
 
-    Blockchain myCoin;
-    myCoin.addBlocks(20);  // This creates blocks 1 to 20
+    std::cout << std::string(80, '=') << "\n\n";
 
-    std::cout << "Blockchain complete! Total blocks: " << 21 << "\n";
+    // Genesis block
+    chain.emplace_back(0, "0", "Placeholder Data");
+
+    for (int i = 0; i <= 20; ++i) {
+        if (i > 0) {
+            chain.emplace_back(i, chain.back().hash, std::to_string(i));
+        }
+
+        const Block& b = chain[i];
+
+        char timeStr[20];
+        std::tm* tm = std::localtime(&b.timestamp);
+        std::strftime(timeStr, sizeof(timeStr), "%Y-%m-%d %H:%M:%S", tm);
+
+        // Block display
+        
+        std::cout << "  Block #" << std::setw(2) << b.index;
+        if (i == 0) std::cout << "  [GENESIS BLOCK]";
+        std::cout << "\n\n";
+
+        std::cout << "   Data         : " << b.data << "\n";
+        std::cout << "   Timestamp    : " << timeStr << "\n";
+        std::cout << "   Hash         : " << b.hash << "\n";
+        std::cout << "   Previous Hash: " << b.prevHash << "\n";
+
+        std::cout << "\n   " << std::string(70, (i == 20 ? '=' : '-')) << "\n\n";
+    }
+
+    std::cout << "Blockchain complete! Total blocks: " << chain.size() << "\n";
     return 0;
 }
